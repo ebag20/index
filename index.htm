@@ -492,6 +492,29 @@ button:focus{outline:none;}
 		text-align: center !important;
 	}
 }
+/* 輕量浮動提示（Alt+X拆字狀態回饋） */
+#toast {
+	position: fixed;
+	left: 50%;
+	bottom: 24px;
+	transform: translateX(-50%) translateY(14px);
+	background: rgba(15, 23, 42, 0.92);
+	color: #f8fafc;
+	padding: 8px 16px;
+	border-radius: 999px;
+	font-size: 0.9rem;
+	box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.2s ease, transform 0.2s ease;
+	z-index: 9999;
+	max-width: 90vw;
+	text-align: center;
+}
+#toast.show {
+	opacity: 1;
+	transform: translateX(-50%) translateY(0);
+}
 </style>
 
 <!-- UI 畫面區 -->
@@ -511,8 +534,8 @@ button:focus{outline:none;}
 </div>
 </div>
 <hr>
-<span class="Line Options"><span class="LabelB">部件</span>：<input class="Editor" id="input" placeholder="請輸入部件或點擊下方鍵盤..." oninput="FindMatch(0, true)" onkeydown="OnKey(event.keyCode)"></input>
-<button class="Button" title="清除按鈕：清除所有的查詢輸入及查詢結果。實體鍵盤的「Esc」鍵有相同作用。" onclick="ClearFind()"><i class="zmdi zmdi-delete"></i></button><button class="Button" title="倒退按鈕：模擬實體鍵盤的「Backspace」鍵。" onclick="Backspace()"><i class="zmdi zmdi-chevron-left"></i></button><button class="Button" title="解構按鈕：將輸入點定在某個已輸入的漢字之後，按下此鍵即可直接解構該漢字，例如「淵」會裂解成「氵𣶒」。" onclick="Decompose()"><i class="zmdi zmdi-scissors"></i></button><button class="Button" title="查詢按鈕：進行查詢檢索，查詢結果的上限為一千字。實體鍵盤的「Enter」鍵有相同作用。" onclick="FindMatch(0, false)"><i class="zmdi zmdi-search"></i></button>
+<span class="Line Options"><span class="LabelB">部件</span>：<input class="Editor" id="input" placeholder="請輸入部件或點擊下方鍵盤（Alt+X拆字）..." oninput="FindMatch(0, true)" onkeydown="OnKey(event)"></input>
+<button class="Button" title="清除按鈕：清除所有的查詢輸入及查詢結果。實體鍵盤的「Esc」鍵有相同作用。" onclick="ClearFind()"><i class="zmdi zmdi-delete"></i></button><button class="Button" title="倒退按鈕：模擬實體鍵盤的「Backspace」鍵。" onclick="Backspace()"><i class="zmdi zmdi-chevron-left"></i></button><button class="Button" title="解構按鈕（快捷鍵 Alt+X）：將輸入點定在某個已輸入的漢字之後，按下此鍵或「Alt+X」即可直接拆解該漢字，例如「淵」會裂解成「氵𣶒」。" onclick="Decompose()"><i class="zmdi zmdi-scissors"></i></button><button class="Button" title="查詢按鈕：進行查詢檢索，查詢結果的上限為一千字。實體鍵盤的「Enter」鍵有相同作用。" onclick="FindMatch(0, false)"><i class="zmdi zmdi-search"></i></button>
  <e title="快捷鍵暫存區：雙擊查詢結果可將其釘選到快捷鍵暫存區，成為一個自訂的快捷鍵。之後的查詢便可以利用該快捷鍵來輸入，不必每次都清空查詢區，重新查詢。快捷鍵暫存區至多能保存十個最新的查詢結果。" style="cursor:help;color:#64748b;">⌘</e> <span id="FnKey"></span></span>
 <span class="Line Options"><span class="LabelR">選項</span>：<label class="label-option" title="勾選時會將所有互為異體的部件視為相同；反之則視為不同。"><input type="checkbox" id="variant" onclick="OnVar()">包容異體</label><label class="label-option" title="勾選時會啟用筆畫層級的細粒度拆分，查詢結果會更多，但可能引起一定的卡頓；反之則只使用常規拆分。"><input type="checkbox" id="subdivide" onclick="OnSdv()">無理拆分</label><label class="label-option" title="勾選時只查詢Unicode標準字，不查詢補充字；反之則全部查詢。"><input type="checkbox" id="ucodeonly" onclick="OnUco()">限標準字</label><label class="label-option" title="勾選時輸入框裡有任何輸入變動均會自動執行查詢檢索（為縮短反應時間，查詢結果僅限一百字，但「精確命中」的字一定會列出，不在此限。若要查看百字以外的字，可再多按一下「查詢」按鈕）；反之則需等到按下「查詢」按鈕才會執行查詢檢索。"><input type="checkbox" id="onthefly" onclick="OnFly()">即時查詢</label><label class="label-option" title="勾選時檢索結果會以較大的字形來顯示；反之則用較小的字形顯示。"><input type="checkbox" id="largefont" onclick="OnFnt()">較大字形</label><label class="label-option" title="勾選時檢索結果會以圖片來顯示；反之則用文字顯示。"><input type="checkbox" id="glyphmode" onclick="OnGlyph()">圖片模式</label><label class="label-option" title="勾選時點擊檢索結果會將該漢字複製到剪貼簿；反之則跳轉至引得市資料庫的對應網頁。"><input type="checkbox" id="copymode" onclick="OnCpy()">複製模式</label></span>
 <span class="Line Options"><span class="LabelB">字數</span>：<span class="Counter" id="counter"></span>
@@ -973,10 +996,24 @@ var ReplaceFind=function(s)
 	Key(s);
 };
 
-// 解構漢字
+// 輕量浮動提示
+var _toastTimer = null;
+var ShowToast=function(msg)
+{
+	var el = document.getElementById("toast");
+	if (!el)  return;
+	el.textContent = msg;
+	el.classList.add("show");
+	if (_toastTimer)  clearTimeout(_toastTimer);
+	_toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2400);
+};
+
+// 解構漢字（支援游標前Ext-B~J代理對、多拆法主分支淨化與Alt+X快捷鍵）
 var Decompose=function()
 {
+	if (typeof Exhaust !== "function")  return;
 	var e = document.getElementById("input");
+	if (!e)  return;
 	var n = GetPos(e);
 	if (n > 0)
 	{
@@ -991,13 +1028,23 @@ var Decompose=function()
 		}
 
 		var d = document.getElementById("subdivide").checked;
-		var t = Exhaust(w, d, 0);
+		var rawT = Exhaust(w, d, 0);
+		// 若有多組拆法（以 ‖ 分隔，如「𥎿」→「知于‖矢吁」），取首組主拆法避免 ‖ 干擾檢索
+		var t = rawT ? rawT.split("‖")[0] : "";
 		if (t.length)
 		{
 			e.value = s.slice(0, m) + t + s.slice(n);
 			SetPos(e, m+t.length);
 			FindMatch(0, true);
 		}
+		else if (w.trim())
+		{
+			ShowToast("「" + w + "」已為最簡部件，無法再拆分" + (d ? "" : "（可勾選「無理拆分」深度拆解）"));
+		}
+	}
+	else if (e.value.trim())
+	{
+		ShowToast("請將游標移至欲拆分漢字的後方，再按Alt+X拆分。");
 	}
 };
 
@@ -1015,9 +1062,23 @@ var Key=function(k)
 	FindMatch(0, true);
 };
 
-// 實體按鍵改變
-var OnKey=function(k)
+// 實體按鍵事件（支援 Enter、Esc、Alt+X快速拆字，中文輸入法下亦可用）
+var IsAltX=function(e)
 {
+	return e && e.altKey && !e.ctrlKey && !e.metaKey &&
+		(e.code === "KeyX" || (e.key && e.key.toLowerCase() === "x") || e.keyCode === 88);
+};
+var OnKey=function(e)
+{
+	if (!e)  return;
+	if (IsAltX(e))
+	{
+		e.preventDefault();
+		e.stopPropagation();
+		Decompose();
+		return;
+	}
+	var k = e.keyCode || e.which;
 	switch (k)
 	{
 	case 0x0D:
@@ -1123,6 +1184,13 @@ var Init=function()
 	document.getElementById("copymode").checked = GetCookie("copymode", "0") == "1";
 	document.getElementById("input").addEventListener('compositionstart', function(){ ime = true; });
 	document.getElementById("input").addEventListener('compositionend', function(){ setTimeout(function(){ ime = false; FindMatch(0, true); }, 1); });
+	// 全域快捷鍵：任意焦點下按 Alt+X 皆直接拆分檢索框游標前之漢字
+	document.addEventListener('keydown', function(e){
+		if (IsAltX(e)) {
+			e.preventDefault();
+			Decompose();
+		}
+	});
 
 	var savedSize = GetCookie("fontsize", document.getElementById("largefont").checked ? "2.2" : "1.5");
 	applyFontSize(savedSize);
@@ -1177,9 +1245,11 @@ window.onload = Init;
 <span class="FooterInfo" style='display:block;text-align:right'>核心版本：<span id="version"></span></span>
 <span class="FooterInfo" style='display:block;text-align:right'>發布網址：<a href="http://fgwang.blogspot.tw/2015/12/blog-post_30.html">部件檢索</a> (WFG製作)</span>
 
+<div id="toast" role="status" aria-live="polite"></div>
+
 <!----------------------------------------------------------------------------->
 <!-- 核心程式區 -->
-<script src="js/core.js"></script>
+<script src="js/core.js?v=20261207"></script>
 <!----------------------------------------------------------------------------->
 
 </body></html>
